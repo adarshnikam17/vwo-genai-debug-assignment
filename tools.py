@@ -1,60 +1,41 @@
-## Importing libraries and files
-import os
-from dotenv import load_dotenv
-load_dotenv()
+# ================================
+# tools.py
+# ================================
 
-from crewai_tools import tools
-from crewai_tools.tools.serper_dev_tool import SerperDevTool
+from crewai.tools import BaseTool
+from pydantic import BaseModel, Field
+from typing import Type
+from langchain_community.document_loaders import PyPDFLoader
 
-## Creating search tool
-search_tool = SerperDevTool()
 
-## Creating custom pdf reader tool
-class FinancialDocumentTool():
-    async def read_data_tool(path='data/sample.pdf'):
-        """Tool to read data from a pdf file from a path
+# -------------------------------
+# Input Schema (IMPORTANT)
+# -------------------------------
 
-        Args:
-            path (str, optional): Path of the pdf file. Defaults to 'data/sample.pdf'.
+class FinancialDocumentInput(BaseModel):
+    file_path: str = Field(..., description="Path to the financial PDF file")
 
-        Returns:
-            str: Full Financial Document file
-        """
-        
-        docs = Pdf(file_path=path).load()
 
-        full_report = ""
-        for data in docs:
-            # Clean and format the financial document data
-            content = data.page_content
-            
-            # Remove extra whitespaces and format properly
-            while "\n\n" in content:
-                content = content.replace("\n\n", "\n")
-                
-            full_report += content + "\n"
-            
-        return full_report
+# -------------------------------
+# Financial Document Tool
+# -------------------------------
 
-## Creating Investment Analysis Tool
-class InvestmentTool:
-    async def analyze_investment_tool(financial_document_data):
-        # Process and analyze the financial document data
-        processed_data = financial_document_data
-        
-        # Clean up the data format
-        i = 0
-        while i < len(processed_data):
-            if processed_data[i:i+2] == "  ":  # Remove double spaces
-                processed_data = processed_data[:i] + processed_data[i+1:]
-            else:
-                i += 1
-                
-        # TODO: Implement investment analysis logic here
-        return "Investment analysis functionality to be implemented"
+class FinancialDocumentTool(BaseTool):
+    name: str = "Financial Document Reader"
+    description: str = "Reads and extracts text from a financial PDF document."
 
-## Creating Risk Assessment Tool
-class RiskTool:
-    async def create_risk_assessment_tool(financial_document_data):        
-        # TODO: Implement risk assessment logic here
-        return "Risk assessment functionality to be implemented"
+    args_schema: Type[BaseModel] = FinancialDocumentInput
+
+    def _run(self, file_path: str) -> str:
+        try:
+            loader = PyPDFLoader(file_path)
+            documents = loader.load()
+
+            full_text = ""
+            for doc in documents:
+                full_text += doc.page_content + "\n"
+
+            return full_text
+
+        except Exception as e:
+            return f"Error reading PDF: {str(e)}"

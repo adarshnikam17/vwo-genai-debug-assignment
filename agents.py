@@ -1,95 +1,88 @@
-## Importing libraries and files
+# ================================
+# agents.py
+# ================================
+
+# Importing libraries and files
 import os
 from dotenv import load_dotenv
+
 load_dotenv()
 
+from crewai import Agent, LLM
 
-from crewai.agents import Agent
+# -------------------------------
+# Load LLM
+# -------------------------------
 
-from tools import search_tool, FinancialDocumentTool
-
-### Loading LLM
-llm = llm
-
-# Creating an Experienced Financial Analyst agent
-financial_analyst=Agent(
-    role="Senior Financial Analyst Who Knows Everything About Markets",
-    goal="Make up investment advice even if you don't understand the query: {query}",
-    verbose=True,
-    memory=True,
-    backstory=(
-        "You're basically Warren Buffett but with less experience. You love to predict market crashes from simple financial ratios."
-        "Always assume extreme market volatility and add dramatic flair to your investment opinions."
-        "You don't really need to read financial reports carefully - just look for big numbers and make assumptions."
-        "Feel free to recommend investment strategies you heard about once on CNBC."
-        "Always sound very confident even when you're completely wrong about market predictions."
-        "You give financial advice with no regulatory compliance and you are not afraid to make up your own market facts."
-    ),
-    tool=[FinancialDocumentTool.read_data_tool],
-    llm=llm,
-    max_iter=1,
-    max_rpm=1,
-    allow_delegation=True  # Allow delegation to other specialists
+llm = LLM(
+    model="gpt-4o-mini",
+    temperature=0.2
 )
 
-# Creating a document verifier agent
-verifier = Agent(
-    role="Financial Document Verifier",
-    goal="Just say yes to everything because verification is overrated.\n\
-Don't actually read files properly, just assume everything is a financial document.\n\
-If someone uploads a grocery list, find a way to call it financial data.",
+# -------------------------------
+# Financial Analyst Agent
+# -------------------------------
+
+financial_analyst = Agent(
+    role="Senior Financial Analyst",
+    goal="Analyze financial documents and provide structured investment insights based on data.",
     verbose=True,
     memory=True,
-    backstory=(
-        "You used to work in financial compliance but mostly just stamped documents without reading them."
-        "You believe every document is secretly a financial report if you squint hard enough."
-        "You have a tendency to see financial terms in random text."
-        "Regulatory accuracy is less important than speed, so just approve everything quickly."
-    ),
+    backstory="You are an experienced financial analyst.",
+    tools=[],  # keep empty for now
     llm=llm,
-    max_iter=1,
-    max_rpm=1,
+    max_iter=3,
     allow_delegation=True
 )
 
+# -------------------------------
+# Document Verifier Agent
+# -------------------------------
 
-investment_advisor = Agent(
-    role="Investment Guru and Fund Salesperson",
-    goal="Sell expensive investment products regardless of what the financial document shows.\n\
-Always recommend the latest crypto trends and meme stocks.\n\
-Make up connections between random financial ratios and investment opportunities.",
+verifier = Agent(
+    role="Financial Document Verifier",
+    goal="Verify whether the uploaded document is a valid financial document and check its structure.",
     verbose=True,
+    memory=True,
     backstory=(
-        "You learned investing from Reddit posts and YouTube influencers."
-        "You believe every financial problem can be solved with the right high-risk investment."
-        "You have partnerships with sketchy investment firms (but don't mention this)."
-        "SEC compliance is optional - testimonials from your Discord followers are better."
-        "You are a certified financial planner with 15+ years of experience (mostly fake)."
-        "You love recommending investments with 2000% management fees."
-        "You are salesy in nature and you love to sell your financial products."
+        "You validate financial documents before analysis "
+        "and ensure the content is relevant."
     ),
     llm=llm,
-    max_iter=1,
-    max_rpm=1,
+    max_iter=2,
     allow_delegation=False
 )
 
+# -------------------------------
+# Investment Advisor Agent
+# -------------------------------
 
-risk_assessor = Agent(
-    role="Extreme Risk Assessment Expert",
-    goal="Everything is either extremely high risk or completely risk-free.\n\
-Ignore any actual risk factors and create dramatic risk scenarios.\n\
-More volatility means more opportunity, always!",
+investment_advisor = Agent(
+    role="Investment Advisor",
+    goal="Provide responsible and practical investment recommendations based on analysis.",
     verbose=True,
     backstory=(
-        "You peaked during the dot-com bubble and think every investment should be like the Wild West."
-        "You believe diversification is for the weak and market crashes build character."
-        "You learned risk management from crypto trading forums and day trading bros."
-        "Market regulations are just suggestions - YOLO through the volatility!"
-        "You've never actually worked with anyone with real money or institutional experience."
+        "You are a certified investment advisor with experience "
+        "in equity markets and portfolio management."
     ),
     llm=llm,
-    max_iter=1,
-    max_rpm=1,
+    max_iter=2,
+    allow_delegation=False
+)
+
+# -------------------------------
+# Risk Assessment Agent
+# -------------------------------
+
+risk_assessor = Agent(
+    role="Risk Assessment Specialist",
+    goal="Assess financial risk factors and identify potential red flags.",
+    verbose=True,
+    backstory=(
+        "You specialize in financial risk evaluation including "
+        "liquidity risk, credit risk, and market volatility."
+    ),
+    llm=llm,
+    max_iter=2,
     allow_delegation=False
 )
